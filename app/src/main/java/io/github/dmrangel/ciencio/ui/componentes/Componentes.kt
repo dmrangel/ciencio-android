@@ -47,7 +47,11 @@ fun ChipArea(titulo: String, icone: ImageVector?, selecionado: Boolean, aoClicar
         selected = selecionado,
         onClick = aoClicar,
         label = { Text(titulo) },
-        leadingIcon = icone?.let { { Icon(it, contentDescription = null, Modifier.size(18.dp)) } },
+        leadingIcon = if (icone != null) {
+            { Icon(icone, contentDescription = null, Modifier.size(18.dp)) }
+        } else {
+            null
+        },
         shape = RoundedCornerShape(50),
         colors = FilterChipDefaults.filterChipColors(
             containerColor = Cores.Superficie,
