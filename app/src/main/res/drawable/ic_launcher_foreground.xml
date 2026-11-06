@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Símbolo do ciênc.io: "c" aberto em direção à lua.
+  Mesma geometria do logo do site (grade 32x32), centralizada na área segura
+  do ícone adaptável (108dp, com o conteúdo visível nos 66dp do meio).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="54"
+    android:viewportHeight="54">
+    <group
+        android:translateX="12.1"
+        android:translateY="9.9">
+        <path
+            android:pathData="M14.61,11.03 A7,7 0 1,0 20.97,17.39"
+            android:strokeColor="#1BD96A"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000" />
+        <path
+            android:pathData="M21.78,10.22 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0"
+            android:fillColor="#1BD96A" />
+    </group>
+</vector>
