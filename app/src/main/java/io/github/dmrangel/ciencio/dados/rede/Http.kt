@@ -16,6 +16,9 @@ class ErroApi(val status: Int) : IOException(
     }
 )
 
+/** O servidor respondeu 200, mas com dados que não fazem sentido. */
+class RespostaInvalida : IOException("O servidor respondeu com dados inesperados.")
+
 /** Cliente HTTP mínimo usado por todos os serviços. */
 object Http {
     /** A Wikimedia e o iNaturalist pedem um User-Agent que identifique o app. */

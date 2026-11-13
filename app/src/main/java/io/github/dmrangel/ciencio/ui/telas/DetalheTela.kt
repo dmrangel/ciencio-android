@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import io.github.dmrangel.ciencio.dados.Preferencias
 import io.github.dmrangel.ciencio.dados.modelos.ConteudoDetalhe
 import io.github.dmrangel.ciencio.traducao.Tradutor
 import io.github.dmrangel.ciencio.ui.componentes.Imagem
@@ -66,6 +67,11 @@ fun DetalheTela(conteudo: ConteudoDetalhe, voltar: () -> Unit) {
 
     LaunchedEffect(conteudo) {
         if (!conteudo.emIngles) return@LaunchedEffect
+        if (!Preferencias.deveTraduzir(contexto)) {
+            // Tradução desligada nos Ajustes: mostra o original com o aviso.
+            estado = EstadoTraducao.FALHOU
+            return@LaunchedEffect
+        }
         estado = EstadoTraducao.TRADUZINDO
         estado = try {
             val traduzidos = Tradutor.traduzir(conteudo.titulo, conteudo.texto)

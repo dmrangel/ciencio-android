@@ -9,6 +9,7 @@ O app iOS fica em `ciencio-ios`, e o site em `ciencio-web`. Os três usam o mesm
 - **Descobrir**: foto do dia da NASA (traduzida no aparelho), filtros por área e curiosidades com imagem.
 - **Fotos**: imagens da NASA Image Library e do iNaturalist. Puxe para atualizar.
 - **Minhas**: curiosidades e fotos criadas pelo usuário, salvas só no aparelho. Segure um item para apagar.
+- **Ajustes** (engrenagem na aba Minhas): tradução automática, área favorita, espaço ocupado, limpar cache de imagens, apagar todo o conteúdo, suporte, privacidade e créditos.
 
 ## Tecnologias
 
@@ -30,11 +31,27 @@ Mínimo: Android 8.0 (API 26). Identificador: `io.github.dmrangel.ciencio`.
 
 ### Chave da NASA (opcional)
 
-Sem configuração, o app usa a `DEMO_KEY` da NASA, que aguenta poucas requisições por hora.
+Sem configuração, o app usa a `DEMO_KEY` da NASA, limitada a uns 10 pedidos por hora.
 Peça uma chave grátis em https://api.nasa.gov e coloque no arquivo `local.properties` (que não vai para o git):
 
 ```properties
-nasa.apiKey=SUA_CHAVE_AQUI
+NASA_API_KEY=SUA_CHAVE_AQUI
+```
+
+O build expõe a chave em `BuildConfig.NASA_API_KEY`. Nunca commite a chave: ela vai dentro do app publicado e pode ser extraída, então use só chaves grátis.
+
+## Testes
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+Testes de unidade: catálogo, curiosidade do dia, APOD (datas de Nova York, resposta quebrada, vídeo, crédito), redução de fotos, texto da confirmação de apagar e cálculo de espaço.
+
+Os testes de interface (`app/src/androidTest`) precisam de um emulador ou aparelho conectado:
+
+```bash
+./gradlew connectedDebugAndroidTest
 ```
 
 ## Conteúdo

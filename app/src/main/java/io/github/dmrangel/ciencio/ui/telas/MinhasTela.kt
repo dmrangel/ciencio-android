@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -90,6 +91,7 @@ class MinhasViewModel(app: Application) : AndroidViewModel(app) {
 fun MinhasTela(
     abrirDetalhe: (ConteudoDetalhe) -> Unit,
     adicionar: (TipoConteudo) -> Unit,
+    abrirAjustes: () -> Unit,
     modelo: MinhasViewModel = viewModel(),
 ) {
     val curiosidades by modelo.curiosidades.collectAsStateWithLifecycle()
@@ -102,6 +104,11 @@ fun MinhasTela(
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text("Minhas") },
+            navigationIcon = {
+                IconButton(onClick = abrirAjustes) {
+                    Icon(Icons.Outlined.Settings, contentDescription = "Ajustes", tint = Cores.TextoApoio)
+                }
+            },
             actions = {
                 IconButton(onClick = { adicionar(tipo) }) {
                     Icon(Icons.Outlined.Add, contentDescription = "Adicionar curiosidade ou foto", tint = Cores.Verde)

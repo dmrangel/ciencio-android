@@ -10,7 +10,8 @@ plugins {
 }
 
 // Chaves ficam no local.properties (ignorado pelo git), nunca no código.
-// Ex.: nasa.apiKey=SUA_CHAVE   (sem a linha, usa a DEMO_KEY, limitada)
+// Ex.: NASA_API_KEY=SUA_CHAVE   (sem a linha, usa a DEMO_KEY, limitada a ~10 pedidos por hora)
+// A chave vai dentro do app publicado e pode ser extraída: use só chaves grátis.
 val propriedadesLocais = Properties().apply {
     val arquivo = rootProject.file("local.properties")
     if (arquivo.exists()) arquivo.inputStream().use { load(it) }
@@ -26,8 +27,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val chaveNasa = propriedadesLocais.getProperty("nasa.apiKey", "DEMO_KEY")
+        val chaveNasa = (propriedadesLocais.getProperty("NASA_API_KEY") ?: propriedadesLocais.getProperty("nasa.apiKey"))
+            ?.trim()?.takeIf { it.isNotEmpty() } ?: "DEMO_KEY"
         buildConfigField("String", "NASA_API_KEY", "\"$chaveNasa\"")
     }
 
@@ -79,4 +82,13 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.mlkit.translate)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.androidx.datastore.preferences)
+
+    testImplementation(libs.junit)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

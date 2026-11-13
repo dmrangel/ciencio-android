@@ -51,6 +51,9 @@ interface ConteudoLocalDao {
     @Insert suspend fun inserirFoto(foto: MinhaFoto)
     @Delete suspend fun apagarCuriosidade(curiosidade: MinhaCuriosidade)
     @Delete suspend fun apagarFoto(foto: MinhaFoto)
+
+    @Query("DELETE FROM minhas_curiosidades") suspend fun apagarTodasCuriosidades()
+    @Query("DELETE FROM minhas_fotos") suspend fun apagarTodasFotos()
 }
 
 @Database(entities = [MinhaCuriosidade::class, MinhaFoto::class], version = 1, exportSchema = false)
@@ -58,10 +61,12 @@ abstract class Banco : RoomDatabase() {
     abstract fun dao(): ConteudoLocalDao
 
     companion object {
+        const val NOME_ARQUIVO = "ciencio.db"
+
         @Volatile private var instancia: Banco? = null
 
         fun obter(context: Context): Banco = instancia ?: synchronized(this) {
-            instancia ?: Room.databaseBuilder(context.applicationContext, Banco::class.java, "ciencio.db")
+            instancia ?: Room.databaseBuilder(context.applicationContext, Banco::class.java, NOME_ARQUIVO)
                 .build()
                 .also { instancia = it }
         }

@@ -3,8 +3,13 @@ package io.github.dmrangel.ciencio.dados.rede
 import io.github.dmrangel.ciencio.BuildConfig
 import io.github.dmrangel.ciencio.dados.modelos.Area
 import io.github.dmrangel.ciencio.dados.modelos.FotoCientifica
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.net.URI
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Resposta da API APOD (Astronomy Picture of the Day): https://api.nasa.gov */
 @Serializable
@@ -27,6 +32,17 @@ data class FotoDoDia(
             val partes = date.split("-")
             if (partes.size != 3) return "https://apod.nasa.gov/apod/"
             return "https://apod.nasa.gov/apod/ap${partes[0].takeLast(2)}${partes[1]}${partes[2]}.html"
+        }
+
+    /**
+     * Quando o serviço do APOD está com problema, ele responde 200 com o logo da NASA no lugar
+     * da foto (título "NASA Science"). As fotos de verdade ficam em apod.nasa.gov.
+     */
+    val pareceValida: Boolean
+        get() {
+            val imagem = imagemUrl ?: return false
+            if (mediaType != "image") return true
+            return runCatching { URI(imagem).host }.getOrNull() == "apod.nasa.gov"
         }
 
     val credito: String
@@ -58,10 +74,39 @@ object NasaServico {
         "jupiter", "saturn", "hubble", "webb telescope", "solar flare", "moon",
     )
 
-    /** Foto do dia (APOD). Pede a miniatura quando o conteúdo do dia é vídeo. */
-    suspend fun fotoDoDia(): FotoDoDia = Http.get(
-        Http.url("https://api.nasa.gov/planetary/apod", mapOf("api_key" to BuildConfig.NASA_API_KEY, "thumbs" to "true"))
-    )
+    /**
+     * Foto do dia (APOD). Pede a miniatura quando o conteúdo do dia é vídeo.
+     *
+     * A API às vezes responde erro 500 quando o pedido vai sem data, então a data vai sempre.
+     * O APOD troca de foto à meia-noite de Nova York: se a de hoje ainda não saiu (ou veio
+     * quebrada), usa a de ontem.
+     */
+    suspend fun fotoDoDia(agora: Instant = Instant.now()): FotoDoDia {
+        var ultimoErro: Exception = RespostaInvalida()
+        for (data in datasApod(agora)) {
+            try {
+                val foto: FotoDoDia = Http.get(
+                    Http.url(
+                        "https://api.nasa.gov/planetary/apod",
+                        mapOf("api_key" to BuildConfig.NASA_API_KEY, "date" to data, "thumbs" to "true"),
+                    )
+                )
+                if (!foto.pareceValida) throw RespostaInvalida()
+                return foto
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ultimoErro = e
+            }
+        }
+        throw ultimoErro
+    }
+
+    /** Hoje e ontem no fuso de Nova York, no formato "aaaa-mm-dd". */
+    fun datasApod(agora: Instant = Instant.now()): List<String> {
+        val hoje = agora.atZone(ZoneId.of("America/New_York")).toLocalDate()
+        return listOf(hoje, hoje.minusDays(1)).map { it.format(DateTimeFormatter.ISO_LOCAL_DATE) }
+    }
 
     /** Busca imagens na NASA Image and Video Library (images.nasa.gov). Não precisa de chave. */
     suspend fun buscarImagens(termo: String, pagina: Int = 1, quantidade: Int = 30): List<FotoCientifica> {

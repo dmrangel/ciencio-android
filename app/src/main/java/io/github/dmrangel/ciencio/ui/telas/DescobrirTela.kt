@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dmrangel.ciencio.dados.Catalogo
+import io.github.dmrangel.ciencio.dados.Preferencias
+import io.github.dmrangel.ciencio.dados.modelos.ImagemResolvida
 import io.github.dmrangel.ciencio.dados.modelos.Area
 import io.github.dmrangel.ciencio.dados.modelos.ConteudoDetalhe
 import io.github.dmrangel.ciencio.dados.modelos.Curiosidade
@@ -50,6 +53,7 @@ import io.github.dmrangel.ciencio.ui.componentes.LogoMarca
 import io.github.dmrangel.ciencio.ui.componentes.cartao
 import io.github.dmrangel.ciencio.ui.tema.Cores
 import io.github.dmrangel.ciencio.ui.tema.EstiloRotulo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -58,7 +62,14 @@ import java.util.Locale
 private val ptBR = Locale("pt", "BR")
 
 class DescobrirViewModel(app: Application) : AndroidViewModel(app) {
-    val curiosidades: List<Curiosidade> = Catalogo.carregar(app).shuffled()
+    /** Catálogo na ordem do arquivo: a curiosidade do dia sai daqui, para ser a mesma o dia todo. */
+    val catalogo: List<Curiosidade> = Catalogo.carregar(app)
+    /** Mesmo catálogo embaralhado, para a lista variar a cada abertura. */
+    val curiosidades: List<Curiosidade> = catalogo.shuffled()
+
+    /** Imagem da curiosidade usada no destaque quando a NASA não responde. */
+    var imagemDestaque by mutableStateOf<ImagemResolvida?>(null)
+        private set
 
     var fotoDoDia by mutableStateOf<FotoDoDia?>(null)
         private set
@@ -74,12 +85,20 @@ class DescobrirViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            try {
-                val foto = NasaServico.fotoDoDia()
-                fotoDoDia = foto
-                traduzir(foto)
+            val foto = try {
+                NasaServico.fotoDoDia()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                null
+            }
+            if (foto != null) {
+                fotoDoDia = foto
+                if (Preferencias.deveTraduzir(app)) traduzir(foto) else traducaoTentada = true
+            } else {
                 falhouNasa = true
+                // Sem a foto da NASA, o destaque vira uma curiosidade do catálogo: busca a imagem dela.
+                Catalogo.doDia(catalogo)?.let { imagemDestaque = ImagensCuriosidades.resolver(it) }
             }
         }
     }
@@ -120,7 +139,7 @@ class DescobrirViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         if (falhouNasa) {
-            Catalogo.doDia(curiosidades)?.let { return ConteudoDetalhe.de(it).copy(rotulo = rotulo) }
+            Catalogo.doDia(catalogo)?.let { return ConteudoDetalhe.de(it, imagemDestaque).copy(rotulo = rotulo) }
         }
         return null
     }
@@ -128,7 +147,22 @@ class DescobrirViewModel(app: Application) : AndroidViewModel(app) {
 
 @Composable
 fun DescobrirTela(abrirDetalhe: (ConteudoDetalhe) -> Unit, modelo: DescobrirViewModel = viewModel()) {
+    val contexto = LocalContext.current
     var areaSelecionada by rememberSaveable { mutableStateOf<Area?>(null) }
+    // Chave da área favorita já aplicada ao filtro ("" = Todas; null = ainda não lida).
+    var favoritaAplicada by rememberSaveable { mutableStateOf<String?>(null) }
+
+    // O filtro abre na área favorita dos Ajustes e muda na hora se ela mudar.
+    // Girar a tela não desfaz um filtro escolhido à mão.
+    LaunchedEffect(Unit) {
+        Preferencias.areaFavorita(contexto).collect { favorita ->
+            val chave = favorita?.chave.orEmpty()
+            if (chave != favoritaAplicada) {
+                areaSelecionada = favorita
+                favoritaAplicada = chave
+            }
+        }
+    }
     val filtradas = modelo.curiosidades.filter { areaSelecionada == null || it.area == areaSelecionada }
 
     LazyColumn(

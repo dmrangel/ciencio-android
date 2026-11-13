@@ -19,7 +19,15 @@ import java.util.UUID
 object ArquivosFotos {
     private const val LADO_MAXIMO = 2048
 
-    private fun pasta(context: Context) = File(context.filesDir, "fotos").apply { mkdirs() }
+    fun pasta(context: Context) = File(context.filesDir, "fotos").apply { mkdirs() }
+
+    /** Tamanho final mantendo a proporção, com o lado maior limitado a [ladoMaximo]. */
+    fun dimensoesReduzidas(largura: Int, altura: Int, ladoMaximo: Int): Pair<Int, Int> {
+        val maior = maxOf(largura, altura)
+        if (maior <= ladoMaximo) return largura to altura
+        val escala = ladoMaximo.toDouble() / maior
+        return Math.round(largura * escala).toInt() to Math.round(altura * escala).toInt()
+    }
 
     /** Cria um arquivo temporário para a câmera escrever e devolve o Uri dele. */
     fun uriParaCamera(context: Context): Uri {
@@ -56,10 +64,9 @@ object ArquivosFotos {
                 bitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(rotacao) }, true)
             }
 
-            val maior = maxOf(bitmap.width, bitmap.height)
-            if (maior > LADO_MAXIMO) {
-                val escala = LADO_MAXIMO.toFloat() / maior
-                bitmap = Bitmap.createScaledBitmap(bitmap, (bitmap.width * escala).toInt(), (bitmap.height * escala).toInt(), true)
+            val (largura, altura) = dimensoesReduzidas(bitmap.width, bitmap.height, LADO_MAXIMO)
+            if (largura != bitmap.width || altura != bitmap.height) {
+                bitmap = Bitmap.createScaledBitmap(bitmap, largura, altura, true)
             }
 
             val destino = File(pasta(context), "${UUID.randomUUID()}.jpg")
@@ -70,5 +77,10 @@ object ArquivosFotos {
 
     fun apagar(caminho: String?) {
         if (caminho != null) runCatching { File(caminho).delete() }
+    }
+
+    /** Apaga todas as fotos salvas pelo usuário. */
+    fun apagarTodas(context: Context) {
+        pasta(context).listFiles()?.forEach { runCatching { it.deleteRecursively() } }
     }
 }

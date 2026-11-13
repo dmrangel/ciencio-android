@@ -37,6 +37,9 @@ import io.github.dmrangel.ciencio.dados.modelos.ConteudoDetalhe
 import io.github.dmrangel.ciencio.ui.tema.Cores
 import io.github.dmrangel.ciencio.ui.tema.TemaCiencio
 import io.github.dmrangel.ciencio.ui.telas.AdicionarTela
+import io.github.dmrangel.ciencio.ui.telas.AjustesTela
+import io.github.dmrangel.ciencio.ui.telas.CreditosTela
+import io.github.dmrangel.ciencio.ui.telas.LicencaFonteTela
 import io.github.dmrangel.ciencio.ui.telas.DescobrirTela
 import io.github.dmrangel.ciencio.ui.telas.DetalheTela
 import io.github.dmrangel.ciencio.ui.telas.FotosTela
@@ -57,6 +60,8 @@ class MainActivity : ComponentActivity() {
 class NavegacaoViewModel : ViewModel() {
     var detalhe by mutableStateOf<ConteudoDetalhe?>(null)
 }
+
+private val rotasSemAbas = listOf("adicionar", "ajustes", "creditos", "licenca-fonte")
 
 private enum class Aba(val rota: String, val titulo: String, val icone: ImageVector) {
     DESCOBRIR("descobrir", "Descobrir", Icons.Outlined.Explore),
@@ -80,7 +85,9 @@ private fun App(navegacao: NavegacaoViewModel = viewModel()) {
         contentWindowInsets = WindowInsets(0),
         containerColor = Cores.Fundo,
         bottomBar = {
-            if (rotaAtual?.route?.startsWith("adicionar") != true) {
+            // Telas de formulário e de ajustes ocupam a tela toda, sem a barra de abas.
+            val rota = rotaAtual?.route.orEmpty()
+            if (rotasSemAbas.none { rota.startsWith(it) }) {
                 NavigationBar(containerColor = Cores.Fundo) {
                     Aba.entries.forEach { aba ->
                         val selecionada = rotaAtual?.hierarchy?.any { it.route == aba.rota } == true
@@ -116,7 +123,11 @@ private fun App(navegacao: NavegacaoViewModel = viewModel()) {
             composable(Aba.DESCOBRIR.rota) { DescobrirTela(abrirDetalhe) }
             composable(Aba.FOTOS.rota) { FotosTela(abrirDetalhe) }
             composable(Aba.MINHAS.rota) {
-                MinhasTela(abrirDetalhe, adicionar = { tipo -> nav.navigate("adicionar/${tipo.name}") })
+                MinhasTela(
+                    abrirDetalhe,
+                    adicionar = { tipo -> nav.navigate("adicionar/${tipo.name}") },
+                    abrirAjustes = { nav.navigate("ajustes") },
+                )
             }
             composable("detalhe") {
                 val conteudo = navegacao.detalhe
@@ -127,6 +138,13 @@ private fun App(navegacao: NavegacaoViewModel = viewModel()) {
                     LaunchedEffect(Unit) { nav.popBackStack() }
                 }
             }
+            composable("ajustes") {
+                AjustesTela(voltar = { nav.popBackStack() }, abrirCreditos = { nav.navigate("creditos") })
+            }
+            composable("creditos") {
+                CreditosTela(voltar = { nav.popBackStack() }, abrirLicencaFonte = { nav.navigate("licenca-fonte") })
+            }
+            composable("licenca-fonte") { LicencaFonteTela(voltar = { nav.popBackStack() }) }
             composable("adicionar/{tipo}") { entrada ->
                 val tipo = entrada.arguments?.getString("tipo")
                     ?.let { nome -> TipoConteudo.entries.firstOrNull { it.name == nome } }
