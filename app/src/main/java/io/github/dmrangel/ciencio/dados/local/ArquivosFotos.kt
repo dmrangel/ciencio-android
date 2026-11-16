@@ -79,6 +79,13 @@ object ArquivosFotos {
         if (caminho != null) runCatching { File(caminho).delete() }
     }
 
+    /** Apaga o arquivo temporário da câmera, se [uri] for um dos criados por [uriParaCamera]. */
+    fun apagarTemporarioDaCamera(context: Context, uri: Uri) {
+        if (uri.authority != "${context.packageName}.fileprovider") return
+        val nome = uri.lastPathSegment?.substringAfterLast('/') ?: return
+        runCatching { File(File(context.cacheDir, "camera"), nome).delete() }
+    }
+
     /** Apaga todas as fotos salvas pelo usuário. */
     fun apagarTodas(context: Context) {
         pasta(context).listFiles()?.forEach { runCatching { it.deleteRecursively() } }

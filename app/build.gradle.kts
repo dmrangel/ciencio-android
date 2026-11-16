@@ -52,6 +52,12 @@ android {
     }
 }
 
+// O Room grava o esquema do banco em app/schemas a cada versão. Esses arquivos vão para o git:
+// são a base para escrever e testar migrações quando o banco mudar.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)

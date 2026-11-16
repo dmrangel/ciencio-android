@@ -3,7 +3,10 @@ package io.github.dmrangel.ciencio.dados.rede
 import io.github.dmrangel.ciencio.dados.modelos.Curiosidade
 import io.github.dmrangel.ciencio.dados.modelos.ImagemResolvida
 import io.github.dmrangel.ciencio.dados.modelos.ReferenciaImagem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
@@ -17,7 +20,8 @@ private data class RespostaTaxa(val results: List<Taxon> = emptyList()) {
     @Serializable data class Foto(
         @SerialName("medium_url") val mediumUrl: String? = null,
         @SerialName("square_url") val squareUrl: String? = null,
-        val attribution: String? = null,
+        @SerialName("attribution_name") val attributionName: String? = null,
+        @SerialName("license_code") val licenseCode: String? = null,
     )
 }
 
@@ -59,13 +63,24 @@ object ImagensCuriosidades {
         }
         if (!dono) return pedido.await()
 
-        val resultado = runCatching { buscar(referencia) }.getOrNull()
-        trava.withLock {
+        var resultado: ImagemResolvida? = null
+        try {
+            resultado = buscar(referencia)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             // Falhas não ficam guardadas, para tentar de novo na próxima vez.
-            if (resultado != null) resolvidas[c.id] = resultado
-            emAndamento.remove(c.id)
+        } finally {
+            // Roda mesmo se a tela saiu no meio do pedido: sem isso, quem esperava este
+            // resultado ficaria esperando para sempre e a imagem nunca mais seria buscada.
+            withContext(NonCancellable) {
+                trava.withLock {
+                    if (resultado != null) resolvidas[c.id] = resultado
+                    emAndamento.remove(c.id)
+                }
+            }
+            pedido.complete(resultado)
         }
-        pedido.complete(resultado)
         return resultado
     }
 
@@ -79,10 +94,15 @@ object ImagensCuriosidades {
         val resposta: RespostaTaxa = Http.get(
             Http.url("https://api.inaturalist.org/v1/taxa", mapOf("q" to especie, "per_page" to "1", "locale" to "pt-BR"))
         )
-        val foto = resposta.results.firstOrNull()?.defaultPhoto ?: return null
-        val grande = foto.mediumUrl ?: return null
-        val pequena = foto.squareUrl?.replace("/square.", "/small.") ?: grande
-        return ImagemResolvida(pequena, grande, (foto.attribution ?: "Foto do iNaturalist") + " · iNaturalist")
+        val foto = resposta.results.firstOrNull()?.defaultPhoto
+        val grande = Http.httpsOuNulo(foto?.mediumUrl)
+        // A foto padrão da espécie pode ser "todos os direitos reservados" (sem license_code).
+        // Nesse caso o app não pode exibi-la: procura uma observação com licença aberta.
+        if (foto == null || grande == null || foto.licenseCode.isNullOrBlank()) {
+            return INaturalistServico.fotoLicenciada(especie)
+        }
+        val pequena = Http.httpsOuNulo(foto.squareUrl?.replace("/square.", "/small.")) ?: grande
+        return ImagemResolvida(pequena, grande, INaturalistServico.credito(foto.attributionName, foto.licenseCode))
     }
 
     private suspend fun daNasa(busca: String): ImagemResolvida? {
@@ -93,11 +113,9 @@ object ImagensCuriosidades {
     private suspend fun daWikipedia(artigo: String): ImagemResolvida? {
         val titulo = URLEncoder.encode(artigo.replace(' ', '_'), "UTF-8").replace("+", "%20")
         val resumo: ResumoWikipedia = Http.get("https://pt.wikipedia.org/api/rest_v1/page/summary/$titulo")
-        val original = resumo.originalimage?.source ?: return null
-        val miniatura = resumo.thumbnail?.source ?: original
+        val original = Http.httpsOuNulo(resumo.originalimage?.source) ?: return null
+        val miniatura = Http.httpsOuNulo(resumo.thumbnail?.source) ?: original
 
-        // O nome do arquivo no Commons é o fim da URL da imagem original.
-        val arquivo = URLDecoder.decode(original.substringAfterLast('/'), "UTF-8")
         val info = runCatching {
             Http.get<RespostaCommons>(
                 Http.url(
@@ -108,18 +126,28 @@ object ImagensCuriosidades {
                         "formatversion" to "2",
                         "prop" to "imageinfo",
                         "iiprop" to "extmetadata|url",
-                        "iiurlwidth" to "1000",
-                        "titles" to "File:$arquivo",
+                        // A Wikimedia só serve miniaturas em larguras padronizadas (960 é uma delas;
+                        // 1000 responde erro 400).
+                        "iiurlwidth" to "960",
+                        "titles" to "File:${nomeDoArquivo(original)}",
                     ),
                 )
             ).query?.pages?.firstOrNull()?.imageinfo?.firstOrNull()
         }.getOrNull()
 
-        val autor = info?.extmetadata?.artista?.value?.semHtml()
+        val autor = info?.extmetadata?.artista?.value?.semHtml()?.takeIf { it.isNotEmpty() }
         val licenca = info?.extmetadata?.licenca?.value
         val credito = listOfNotNull(autor?.let { "Imagem: $it" } ?: "Imagem via Wikipédia", licenca).joinToString(" · ")
-        return ImagemResolvida(miniatura, info?.thumburl ?: original, credito)
+        // Sem a resposta do Commons, usa a miniatura (tamanho padronizado) em vez do original, que pode ser enorme.
+        return ImagemResolvida(miniatura, Http.httpsOuNulo(info?.thumburl) ?: miniatura, credito)
     }
+
+    /**
+     * Nome do arquivo no Commons a partir da URL da imagem: o último trecho do caminho,
+     * sem os parâmetros que a Wikipédia acrescenta (?utm_source=...).
+     */
+    fun nomeDoArquivo(url: String): String =
+        URLDecoder.decode(url.substringBefore('?').substringBefore('#').substringAfterLast('/').replace("+", "%2B"), "UTF-8")
 
     /** O Commons devolve o autor em HTML (com links). Fica só o texto. */
     private fun String.semHtml(): String =

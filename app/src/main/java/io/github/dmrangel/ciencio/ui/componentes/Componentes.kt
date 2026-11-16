@@ -22,6 +22,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,14 +94,19 @@ fun Imagem(
     icone: ImageVector = Icons.Outlined.Image,
     descricao: String? = null,
     tamanhoIcone: Dp = 28.dp,
+    /** Usada se [origem] falhar ao carregar (ex.: a miniatura no lugar da imagem grande). */
+    reserva: String? = null,
 ) {
+    var falhou by remember(origem) { mutableStateOf(false) }
+    val atual = if (falhou && reserva != null) reserva else origem
     Box(modifier) {
         MarcadorImagem(icone, Modifier.fillMaxSize(), tamanhoIcone)
-        if (origem != null) {
+        if (atual != null) {
             AsyncImage(
-                model = if (origem.startsWith("/")) File(origem) else origem,
+                model = if (atual.startsWith("/")) File(atual) else atual,
                 contentDescription = descricao,
                 contentScale = ContentScale.Crop,
+                onError = { falhou = true },
                 modifier = Modifier.fillMaxSize(),
             )
         }

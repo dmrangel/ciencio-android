@@ -24,7 +24,7 @@ data class FotoDoDia(
     val copyright: String? = null,
 ) {
     /** Imagem a mostrar. Quando o APOD do dia é um vídeo, usa a miniatura. */
-    val imagemUrl: String? get() = if (mediaType == "image") url else thumbnailUrl
+    val imagemUrl: String? get() = Http.httpsOuNulo(if (mediaType == "image") url else thumbnailUrl)
 
     /** Página oficial do APOD do dia (ex.: https://apod.nasa.gov/apod/ap261106.html). */
     val paginaUrl: String
@@ -118,7 +118,7 @@ object NasaServico {
         )
         return resposta.collection.items.mapNotNull { item ->
             val dados = item.data.firstOrNull() ?: return@mapNotNull null
-            val previa = item.links?.firstOrNull { it.rel == "preview" }?.href ?: return@mapNotNull null
+            val previa = Http.httpsOuNulo(item.links?.firstOrNull { it.rel == "preview" }?.href) ?: return@mapNotNull null
             val autor = dados.photographer ?: dados.secondaryCreator ?: dados.center?.let { "NASA $it" } ?: "NASA"
             FotoCientifica(
                 id = "nasa-${dados.nasaId}",

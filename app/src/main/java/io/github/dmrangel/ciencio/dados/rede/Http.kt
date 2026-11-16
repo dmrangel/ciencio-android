@@ -1,5 +1,6 @@
 package io.github.dmrangel.ciencio.dados.rede
 
+import io.github.dmrangel.ciencio.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -21,8 +22,22 @@ class RespostaInvalida : IOException("O servidor respondeu com dados inesperados
 
 /** Cliente HTTP mínimo usado por todos os serviços. */
 object Http {
-    /** A Wikimedia e o iNaturalist pedem um User-Agent que identifique o app. */
-    const val USER_AGENT = "ciencio-android/0.1 (app educacional)"
+    /**
+     * A Wikimedia exige um User-Agent que identifique o app e traga um contato; sem isso ela
+     * responde 403 (inclusive para imagens) ou aplica um limite de pedidos bem menor.
+     */
+    const val USER_AGENT = "ciencio-android/${BuildConfig.VERSION_NAME} (https://dmrangel.github.io/ciencio-web/suporte.html)"
+
+    /** Só aceita endereços https vindos das APIs (nada de http, file:, intent: etc.). */
+    fun httpsOuNulo(endereco: String?): String? {
+        val limpo = endereco?.trim().orEmpty()
+        return when {
+            limpo.startsWith("https://", ignoreCase = true) -> limpo
+            // Alguns serviços ainda devolvem http: sobe para https em vez de descartar.
+            limpo.startsWith("http://", ignoreCase = true) -> "https://" + limpo.substring(7)
+            else -> null
+        }
+    }
 
     val cliente: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)

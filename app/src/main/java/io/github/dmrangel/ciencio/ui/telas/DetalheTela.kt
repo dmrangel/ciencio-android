@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import io.github.dmrangel.ciencio.dados.Preferencias
 import io.github.dmrangel.ciencio.dados.modelos.ConteudoDetalhe
+import io.github.dmrangel.ciencio.dados.rede.Http
 import io.github.dmrangel.ciencio.traducao.Tradutor
 import io.github.dmrangel.ciencio.ui.componentes.Imagem
 import io.github.dmrangel.ciencio.ui.componentes.cartao
@@ -93,6 +94,7 @@ fun DetalheTela(conteudo: ConteudoDetalhe, voltar: () -> Unit) {
         Box(Modifier.fillMaxWidth().height(340.dp)) {
             Imagem(
                 origem = conteudo.imagem ?: conteudo.miniatura,
+                reserva = conteudo.miniatura,
                 icone = conteudo.area?.icone ?: Icons.Outlined.AutoAwesome,
                 tamanhoIcone = 64.dp,
                 descricao = conteudo.titulo,
@@ -144,7 +146,8 @@ fun DetalheTela(conteudo: ConteudoDetalhe, voltar: () -> Unit) {
                         Text("FONTE", style = EstiloRotulo, color = Cores.TextoApoio)
                         Text(conteudo.fonte ?: "Link externo", style = MaterialTheme.typography.bodyMedium, color = Cores.Texto)
                     }
-                    conteudo.link?.let { link ->
+                    // Só abre endereços https: os links vêm de APIs externas.
+                    Http.httpsOuNulo(conteudo.link)?.let { link ->
                         TextButton(onClick = { runCatching { abrirLink.openUri(link) } }) {
                             Text("Ver original", color = Cores.Verde)
                         }

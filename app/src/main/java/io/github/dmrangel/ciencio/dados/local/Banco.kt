@@ -56,7 +56,7 @@ interface ConteudoLocalDao {
     @Query("DELETE FROM minhas_fotos") suspend fun apagarTodasFotos()
 }
 
-@Database(entities = [MinhaCuriosidade::class, MinhaFoto::class], version = 1, exportSchema = false)
+@Database(entities = [MinhaCuriosidade::class, MinhaFoto::class], version = 1, exportSchema = true)
 abstract class Banco : RoomDatabase() {
     abstract fun dao(): ConteudoLocalDao
 

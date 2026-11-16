@@ -85,6 +85,9 @@ fun AdicionarTela(tipoInicial: TipoConteudo, fechar: () -> Unit) {
         processandoFoto = true
         escopo.launch {
             val novo = ArquivosFotos.salvar(contexto, origem)
+            // A foto da câmera fica num arquivo temporário: apaga depois de copiar, para não
+            // deixar fotos esquecidas no cache.
+            ArquivosFotos.apagarTemporarioDaCamera(contexto, origem)
             if (novo != null) {
                 ArquivosFotos.apagar(caminhoFoto) // troca de foto: apaga a anterior
                 caminhoFoto = novo

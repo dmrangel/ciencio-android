@@ -66,7 +66,7 @@
     "area": "espaco",
     "imagem": {
       "fonte": "nasa",
-      "termo": "Venus Mariner 10"
+      "termo": "PIA00271"
     }
   },
   {
@@ -76,7 +76,7 @@
     "area": "espaco",
     "imagem": {
       "fonte": "nasa",
-      "termo": "Apollo 11 bootprint"
+      "termo": "PIA24439"
     }
   },
   {
@@ -86,7 +86,7 @@
     "area": "espaco",
     "imagem": {
       "fonte": "nasa",
-      "termo": "Saturn Cassini"
+      "termo": "PIA11613"
     }
   },
   {
@@ -96,7 +96,7 @@
     "area": "espaco",
     "imagem": {
       "fonte": "nasa",
-      "termo": "neutron star"
+      "termo": "9905980"
     }
   },
   {
@@ -106,7 +106,7 @@
     "area": "espaco",
     "imagem": {
       "fonte": "nasa",
-      "termo": "Olympus Mons"
+      "termo": "PIA02982"
     }
   },
   {
@@ -116,7 +116,7 @@
     "area": "fisica",
     "imagem": {
       "fonte": "nasa",
-      "termo": "Solar Dynamics Observatory sun"
+      "termo": "PIA26681"
     }
   },
   {
@@ -126,7 +126,7 @@
     "area": "fisica",
     "imagem": {
       "fonte": "nasa",
-      "termo": "lightning"
+      "termo": "iss073e0080625"
     }
   },
   {
@@ -136,7 +136,7 @@
     "area": "fisica",
     "imagem": {
       "fonte": "nasa",
-      "termo": "spacewalk"
+      "termo": "iss072e487421"
     }
   },
   {
@@ -145,8 +145,8 @@
     "texto": "Os relógios dos satélites de GPS adiantam cerca de 38 microssegundos por dia em relação aos da Terra, por causa da relatividade de Einstein. Sem essa correção, a localização erraria vários quilômetros por dia.",
     "area": "fisica",
     "imagem": {
-      "fonte": "nasa",
-      "termo": "GPS satellite"
+      "fonte": "wikipedia",
+      "termo": "Sistema de posicionamento global"
     }
   },
   {
@@ -156,7 +156,7 @@
     "area": "fisica",
     "imagem": {
       "fonte": "nasa",
-      "termo": "Cold Atom Laboratory"
+      "termo": "PIA17794"
     }
   },
   {
@@ -242,7 +242,7 @@
     "area": "matematica",
     "imagem": {
       "fonte": "nasa",
-      "termo": "full moon"
+      "termo": "iss072e618284"
     }
   },
   {
