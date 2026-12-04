@@ -17,6 +17,14 @@ val propriedadesLocais = Properties().apply {
     if (arquivo.exists()) arquivo.inputStream().use { load(it) }
 }
 
+// Assinatura da versão de release. A chave fica FORA do repositório (keystore.properties e o
+// arquivo .jks estão no .gitignore). Sem esses arquivos, o build de release sai sem assinatura.
+// Guarde a chave com cuidado: sem ela não dá para publicar atualizações do app.
+val propriedadesAssinatura = Properties().apply {
+    val arquivo = rootProject.file("keystore.properties")
+    if (arquivo.exists()) arquivo.inputStream().use { load(it) }
+}
+
 android {
     namespace = "io.github.dmrangel.ciencio"
     compileSdk = 35
@@ -26,7 +34,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val chaveNasa = (propriedadesLocais.getProperty("NASA_API_KEY") ?: propriedadesLocais.getProperty("nasa.apiKey"))
@@ -34,8 +42,20 @@ android {
         buildConfigField("String", "NASA_API_KEY", "\"$chaveNasa\"")
     }
 
+    signingConfigs {
+        if (propriedadesAssinatura.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = rootProject.file(propriedadesAssinatura.getProperty("storeFile"))
+                storePassword = propriedadesAssinatura.getProperty("storePassword")
+                keyAlias = propriedadesAssinatura.getProperty("keyAlias")
+                keyPassword = propriedadesAssinatura.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
