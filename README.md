@@ -11,6 +11,10 @@ O app iOS fica em `ciencio-ios`, e o site em `ciencio-web`. Os três usam o mesm
 - **Minhas**: curiosidades e fotos criadas pelo usuário, salvas só no aparelho. Segure um item para apagar.
 - **Ajustes** (engrenagem na aba Minhas): tradução automática, área favorita, espaço ocupado, limpar cache de imagens, apagar todo o conteúdo, suporte, privacidade e créditos.
 
+## Baixar
+
+A versão mais recente fica em [Releases](https://github.com/dmrangel/ciencio-android/releases). Baixe o arquivo `.apk` no celular, abra e permita "instalar apps desconhecidos" quando o Android pedir. Requer Android 8.0 ou mais novo.
+
 ## Tecnologias
 
 | Parte | Biblioteca |
@@ -63,6 +67,18 @@ As curiosidades ficam em `app/src/main/assets/curiosidades.json`. Cada uma pode 
 ```
 
 `fonte` pode ser `inaturalist` (nome científico), `nasa` (termo de busca) ou `wikipedia` (título do artigo em português).
+
+## Publicar uma versão
+
+1. Aumente `versionCode` e `versionName` em `app/build.gradle.kts`.
+2. Com a chave de assinatura configurada em `keystore.properties` (fora do git), rode `./gradlew assembleRelease`.
+3. Crie a release no GitHub com o APK de `app/build/outputs/apk/release/`.
+
+Toda versão precisa ser assinada com a **mesma chave**; sem ela, o Android não instala a atualização por cima da versão anterior.
+
+## Licença
+
+Código sob a licença MIT (veja `LICENSE`).
 
 ## Licenças de terceiros
 
